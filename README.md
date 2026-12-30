@@ -1,5 +1,23 @@
 # Tamper-Evident Audit Logger
 
+## Summarize a real audit log
+
+Copy [`.env.example`](.env.example) to `.env` if you don't have one yet. Set `GEMINI_API_KEY` for `AI_MODEL=gemini/gemini-3.5-flash-lite`. To test the connection with fictional data, run `python3 -m agent_audit.demo --live` in this checkout.
+
+Use Python 3.12+ on a local POSIX filesystem. Point the command at your [existing log and trusted current receipt](HOW_IT_WORKS.md#record-a-tool-result).
+
+```sh
+python3 -m agent_audit events.jsonl --receipt protected/latest.receipt --summarize --allow-hosted
+```
+
+Verification and counting use the same locked snapshot. Only totals for `ok`, `denied` and `error` go to the model after the lock is released. The JSON result includes the local receipt, authoritative counts and an advisory explanation. A mismatch stops the request before any model call. Omit both model flags to verify entirely offline.
+
+Python hosts can call `agent_audit.summarize(log, allow_hosted=True)`. Protect the receipt separately. Verification cannot detect a rollback of both the log and the receipt.
+
+**Model settings.** Keep the key in the ignored `.env` or the shell. Installed packages use the shell. Use `ollama/MODEL_TAG`, `openai/MODEL_ID` or `custom/MODEL_ID` with the matching settings for other providers. Legacy `DEMO_MODEL` settings still work. Omit `--allow-hosted` for a trusted loopback server. Use only a local server that does not forward data. Hosted requests may incur charges.
+
+## Try the fictional example
+
 **Atlas ticket 42 is closed. The audit log ends before anyone closed it.** Every remaining record is genuine, and every link still checks out.
 
 This Python library gives a reviewer one more piece of evidence. After each recorded agent action, it updates a separate receipt with the log ID, record count and final SHA-256 digest. The reviewer can check a copy of the log offline against the latest receipt.
@@ -28,6 +46,14 @@ The [experiment](agent_audit/demo.py) changes copies of that same history.
 | Remove the final Atlas call | Parses | Pass | Fail with 2 of 3 records |
 
 **Try the last row with the old receipt.** It passes. The reviewer needs a current receipt from a source the log editor cannot roll back. The two directories in the demo illustrate that separation. Anyone who controls both can restore a matching older pair.
+
+## Record a model choice
+
+```sh
+python3 -m agent_audit.demo --live
+```
+
+One request asks the model to select a tool and project for a fictional Orion ticket. The host checks the choice, runs the local tool, records its actual outcome and verifies the one-record receipt. An Orion close should be denied. Add `--save model-evidence` to keep this log and receipt in a new directory. Use the offline run below for the three-record tampering experiment.
 
 ## Inspect the files
 

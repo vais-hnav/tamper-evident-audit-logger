@@ -1,6 +1,7 @@
 """Local POSIX storage. The host owns the receipt directory and both paths."""
 
 import fcntl
+import json
 import os
 import secrets
 import stat
@@ -44,13 +45,15 @@ def _regular(path: Path, flags: int) -> Iterator[int]:
         os.close(fd)
 
 
-def _check(stream: BinaryIO, expected: Receipt) -> None:
+def _check(stream: BinaryIO, expected: Receipt, counts: dict[str, int] | None = None) -> None:
     current = Receipt(expected.log)
     for _ in range(expected.count):
         raw = stream.readline(MAX_LINE + 1)
         if not raw:
             raise IntegrityError(f"log ends after {current.count} of {expected.count} records")
         current = check_record(current, raw)
+        if counts is not None:
+            counts[json.loads(raw)["outcome"]] += 1
     if current.head != expected.head:
         raise IntegrityError("final digest differs from the trusted receipt")
     if stream.read(1):
@@ -118,13 +121,19 @@ class AuditLog:
             _publish(self._receipt, directory, initial)
             return initial
 
-    def _verify(self, fd: int) -> Receipt:
+    def _verify(self, fd: int, counts: dict[str, int] | None = None) -> Receipt:
         with _regular(self._receipt, os.O_RDONLY) as source:
             with os.fdopen(source, "rb", closefd=False) as receipt:
                 expected = read_receipt(receipt.read(MAX_LINE + 1))
         with os.fdopen(fd, "rb", closefd=False) as stream:
-            _check(stream, expected)
+            _check(stream, expected, counts)
         return expected
+
+    def verified_counts(self) -> tuple[Receipt, dict[str, int]]:
+        """Count exactly the verified bytes under one shared lock."""
+        counts = {"ok": 0, "denied": 0, "error": 0}
+        with self._lock(fcntl.LOCK_SH), _regular(self._path, os.O_RDONLY) as fd:
+            return self._verify(fd, counts), counts
 
     def verify(self) -> Receipt:
         """Read a consistent snapshot or raise IntegrityError or OSError."""
