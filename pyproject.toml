@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tamper-evident-audit-logger"
 version = "0.1.0"
+readme = "README.md"
 description = "Records AI agent actions and detects changes or deletions using a separately stored receipt."
 requires-python = ">=3.12"
 dependencies = []

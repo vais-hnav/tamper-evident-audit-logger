@@ -1,0 +1,2 @@
+include PLAN.md HOW_IT_WORKS.md IMPLEMENTATION.md
+include tests/*.py
