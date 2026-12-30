@@ -103,7 +103,12 @@ class AuditLog:
     def initialize(self) -> Receipt:
         """Create a new empty log and receipt. Never reset existing evidence."""
         with self._lock(fcntl.LOCK_EX) as directory:
-            if os.path.lexists(self._receipt):
+            # A failed lookup must never be treated as evidence of absence.
+            try:
+                os.lstat(self._receipt)
+            except FileNotFoundError:
+                pass
+            else:
                 raise FileExistsError("receipt already exists")
             initial = Receipt(secrets.token_hex(16))
             with _regular(self._path, os.O_CREAT | os.O_EXCL | os.O_WRONLY) as fd:

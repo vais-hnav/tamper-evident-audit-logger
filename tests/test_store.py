@@ -1,3 +1,4 @@
+import errno
 import json
 import os
 import subprocess
@@ -65,6 +66,17 @@ class StorageTests(StoreCase):
         self.assertEqual(self.store.verify(), end)
         with self.assertRaises(ValueError):
             AuditLog(self.path, spare)
+
+    def test_receipt_lookup_failure_is_not_permission_to_replace_it(self):
+        end = self.store.append(READ)
+        spare = self.root / "spare"
+        second = AuditLog(spare, self.receipt)
+        with patch("os.lstat", side_effect=OSError(errno.EIO, "lookup failed")):
+            with self.assertRaisesRegex(OSError, "lookup failed"):
+                second.initialize()
+        self.assertFalse(spare.exists())
+        self.assertEqual(self.receipt.read_bytes(), end.encode())
+        self.assertEqual(self.store.verify(), end)
 
     def test_mismatch_blocks_read_and_append_without_modifying_evidence(self):
         a, b, c = self.populate()
