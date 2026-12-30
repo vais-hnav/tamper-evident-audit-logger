@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tamper-evident-audit-logger"
+version = "0.1.0"
+description = "Records AI agent actions and detects changes or deletions using a separately stored receipt."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/vais-hnav/tamper-evident-audit-logger"
+
+[tool.setuptools]
+packages = ["agent_audit"]
+
+[tool.ruff]
+line-length = 96
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
